@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qué cocinamos</title>
+<meta name="claude:search" content="App para planificar almuerzos en pareja, en tonos verde salvia y rojo tomate: recetas fáciles y editables con ingredientes, cantidades, tiempos y paso a paso, y un calendario semanal para elegir qué cocinar cada día. Marcas lo que hay en la despensa y la app dice qué platos se pueden cocinar y arma la lista de compras de la semana. Parecido a un recetario de cocina casero.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: fondo casi blanco, banda verde salvia arriba, tinta verde oliva oscuro, rojo tomate para las acciones y verde hierba para lo que ya tienen. Títulos Fraunces (recetario casero), texto Figtree.
+   Lo memorable: cada receta tiene su plato dibujado, visto desde arriba, con el color de la comida. */
+:root{color-scheme:light dark;--bg:light-dark(#F6F7F3,#121611);--card:light-dark(#FFFFFF,#1B211A);--ink:light-dark(#1E2B20,#E8EEE5);--soft:light-dark(#66725F,#A6B2A0);--line:light-dark(#E2E7DC,#2D3629);--acento:light-dark(#C8432D,#F2836A);--ok:light-dark(#3B7745,#86C792);--banda:light-dark(#E3EBD9,#1E281C);--borde:light-dark(#D2DDC6,#3A4934);--miel:light-dark(#9F650F,#E8B65A);--sombra:0 1px 2px rgb(30 43 32/.06),0 8px 24px rgb(30 43 32/.07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.08;margin:0;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--acento);outline-offset:2px;border-radius:6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.btn{min-height:46px;padding:10px 20px;border-radius:14px;background:var(--acento);color:light-dark(#fff,#121611);font-weight:600}
+.btn.alt{background:var(--banda);color:var(--ink)}
+input[type=text],input[type=url],input[type=search]{width:100%;min-height:48px;font-size:16px;padding:10px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.plato-svg{flex:none;display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-v="recetas">
+
+<style>
+.hero{background:var(--banda);padding:30px 0 26px;border-radius:0 0 32px 32px}
+body:not([data-v=recetas]) .hero{display:none}
+.fecha{margin:0;color:var(--soft);font-weight:500}
+.hero h1{font-size:clamp(38px,9vw,52px);margin:2px 0 18px}
+.hoy{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--sombra)}
+.hoy .tx{flex:1}
+.hoy .et{font-size:14px;color:var(--soft);font-weight:600}
+.hoy h2{font-size:24px;margin:2px 0 10px;font-weight:500;line-height:1.15}
+.hoy .acc{display:flex;gap:8px;flex-wrap:wrap}
+.hoy .btn{min-height:40px;padding:8px 16px;font-size:15px}
+.sync{font-size:13px;color:var(--soft);margin-top:10px}
+.sync:empty{display:none}
+</style>
+<header class="hero"><div class="wrap">
+  <p class="fecha" id="fecha"></p>
+  <h1>Qué cocinamos</h1>
+  <div class="hoy" id="hoy"></div>
+  <div class="sync" id="sync"></div>
+</div></header>
+
+<style>
+.vista[hidden]{display:none}
+.vista{padding-top:22px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.cab h2{font-size:30px}
+.cab .btn{min-height:42px;padding:8px 16px;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 8px;padding:2px 18px 6px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:8px 16px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.cards{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.card{position:relative;background:var(--card);border-radius:20px;box-shadow:var(--sombra)}
+.row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 14px 14px 12px;min-height:96px}
+.row b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:19px;line-height:1.2;padding-right:4px}
+.row small{display:block;color:var(--soft);font-size:14px;margin-top:3px}
+.est{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.est-lista{background:var(--ok);color:light-dark(#fff,#121611)}
+.est-casi{background:light-dark(#FCEFD6,#3A2D12);color:var(--miel)}
+.est-falta{background:var(--bg);color:var(--soft)}
+.dias-tag{display:inline-block;margin:8px 0 0 6px;font-size:13px;font-weight:600;color:var(--acento)}
+.pin{position:absolute;right:10px;top:10px;min-height:36px;padding:4px 12px;border-radius:10px;font-size:14px;font-weight:600;color:var(--acento);background:var(--banda)}
+.pin[aria-pressed=true]{background:var(--acento);color:light-dark(#fff,#121611)}
+.row .tx{padding-right:92px}
+.mark{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--acento)}
+.m-lista{background:var(--ok);border-color:var(--ok)}
+.m-casi{background:linear-gradient(90deg,var(--acento) 50%,transparent 50%)}
+.m-falta{border-color:var(--line)}
+.agregar{margin:26px 0 8px;padding:22px;border-radius:24px;background:var(--banda)}
+.agregar h2{font-size:24px}
+.agregar p{margin:6px 0 14px;color:var(--soft)}
+.agregar .acc{display:flex;gap:10px;flex-wrap:wrap}
+.agregar .btn.alt{background:var(--card)}
+.vacio{padding:24px 4px;color:var(--soft);list-style:none}
+</style>
+<main class="wrap">
+<section class="vista" id="v-recetas">
+  <div class="cab"><h2>Recetas</h2><button class="btn" id="abrir-nueva">+ Nueva receta</button></div>
+  <div class="chips" role="group" aria-label="Filtrar recetas">
+    <button class="chip" data-f="todas" aria-pressed="true">Todas</button>
+    <button class="chip" data-f="lista" aria-pressed="false">Se puede hoy</button>
+    <button class="chip" data-f="casi" aria-pressed="false">Falta poco</button>
+    <button class="chip" data-f="semana" aria-pressed="false">En el plan</button>
+  </div>
+  <ul class="cards" id="lista-recetas"></ul>
+  <div class="agregar">
+    <h2>Sumar más recetas</h2>
+    <p>Escriban una propia, peguen el link de una que vieron o pidan una idea con lo que hay en la despensa.</p>
+    <div class="acc">
+      <button class="btn" id="abrir-nueva2">Escribir una receta</button>
+      <button class="btn alt" id="abrir-importar">Importar desde un link</button>
+      <button class="btn alt" id="abrir-idea">Pedir una idea</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.nota{font-size:14px;color:var(--soft);margin:10px 0 14px}
+.tit{font-size:34px}
+.banda{margin:-22px calc(50% - 50vw) 0;padding:30px max(18px,calc(50vw - 362px)) 22px;background:var(--banda);border-radius:0 0 32px 32px}
+.banda .nota{margin:6px 0 0;font-size:15px}
+.grupo{background:var(--card);border-radius:20px;box-shadow:var(--sombra);padding:6px 16px 4px;margin-top:14px}
+.grupo h3{font-size:19px;font-weight:500;margin:12px 0 2px;color:var(--ok)}
+.ings{list-style:none;margin:0;padding:0}
+.ings li+li label{border-top:1px solid var(--line)}
+.ings label{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 0;cursor:pointer}
+.ings input{width:24px;height:24px;accent-color:var(--ok);flex:none}
+.ings small{margin-left:auto;color:var(--soft);font-size:13px;text-align:right}
+.barra{display:flex;gap:10px;align-items:center;margin-top:16px}
+.barra[hidden]{display:none}
+.banda .barra .btn.alt{background:var(--card)}
+</style>
+
+<style>
+.semnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 14px}
+.semnav b{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:19px;text-align:center}
+.flecha{min-width:46px;min-height:46px;border-radius:14px;background:var(--card);box-shadow:var(--sombra);font-size:22px;color:var(--acento)}
+.tira{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:var(--card);border-radius:22px;padding:12px 6px 10px;box-shadow:var(--sombra)}
+.td{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0 4px;border-radius:14px;min-height:44px}
+.td .plato-svg{width:min(40px,100%);height:auto}
+.td span{font-size:12px;color:var(--soft);font-weight:600;line-height:1}
+.td b{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:17px;line-height:1}
+.td.es-hoy{background:var(--banda)}
+.td.es-hoy b{color:var(--acento);font-weight:650}
+.td.pasado{opacity:.45}
+.progreso{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:var(--soft);font-weight:500}
+.progreso i{flex:1;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.progreso i::after{content:"";display:block;height:100%;width:var(--p);background:var(--ok);border-radius:4px}
+.dias{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.dia{background:var(--card);border-radius:22px;box-shadow:var(--sombra);padding:14px 16px 12px;scroll-margin-top:16px}
+.dia.es-hoy{box-shadow:inset 0 0 0 2px var(--acento),var(--sombra)}
+.dcab{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dn{font-weight:600;font-size:15px}
+.dn small{color:var(--soft);font-weight:500;font-size:15px}
+.pill{padding:2px 10px;border-radius:999px;background:var(--acento);color:light-dark(#fff,#121611);font-size:12px;font-weight:600}
+.ver,.elegir{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:72px}
+.ver b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:21px;line-height:1.15}
+.ver small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+.elegir span{font-weight:600;color:var(--acento)}
+.dacc{display:flex;gap:6px;margin:6px 0 0 78px}
+.mini{min-height:36px;padding:4px 12px;border-radius:10px;font-size:14px;font-weight:600;color:var(--acento);background:var(--banda)}
+.dia.pasado{opacity:.6;padding-block:10px}
+.dia.pasado .ver,.dia.pasado .elegir{min-height:52px}
+.dia.pasado .elegir span{color:var(--soft);font-weight:500}
+</style>
+<section class="vista" id="v-semana" hidden>
+  <div class="banda">
+    <h2 class="tit">Semana</h2>
+    <div class="semnav">
+      <button class="flecha" id="sem-ant" aria-label="Semana anterior">‹</button>
+      <b id="sem-rango"></b>
+      <button class="flecha" id="sem-sig" aria-label="Semana siguiente">›</button>
+    </div>
+    <div class="tira" id="tira"></div>
+    <div class="progreso" id="sem-prog"></div>
+  </div>
+  <ul class="dias" id="lista-dias"></ul>
+</section>
+
+<style>
+.buscar{margin-top:14px}
+.banda input[type=search]{border-color:transparent;box-shadow:var(--sombra)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px;margin-top:10px}
+.tile{display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 12px;border-radius:18px;background:var(--card);box-shadow:var(--sombra);text-align:left;position:relative}
+.tile .ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset -4px -5px 0 rgb(0 0 0/.12),inset 3px 3px 0 rgb(255 255 255/.35)}
+.tile b{display:block;font-weight:600;font-size:15px;line-height:1.2}
+.tile small{display:block;color:var(--soft);font-size:12px}
+.tile[aria-pressed=true]{background:var(--ok);color:light-dark(#fff,#121611);box-shadow:none}
+.tile[aria-pressed=true] small{color:inherit;opacity:.8}
+.tile[aria-pressed=true]::after{content:"✓";position:absolute;right:10px;top:8px;font-size:13px;font-weight:700}
+.pas h3{font-size:21px;font-weight:500;margin:24px 0 0}
+</style>
+<section class="vista" id="v-despensa" hidden>
+  <div class="banda">
+    <h2 class="tit">Despensa</h2>
+    <p class="nota">Toquen lo que tienen en la cocina. Sal, aceite, ajo, pimienta, comino y orégano se dan por hechos.</p>
+    <div class="progreso" id="desp-prog"></div>
+    <input type="search" id="buscar" class="buscar" placeholder="Buscar ingrediente" aria-label="Buscar ingrediente">
+  </div>
+  <div class="chips" role="group" aria-label="Filtrar despensa" style="margin-top:16px">
+    <button class="chip" data-fd="todos" aria-pressed="true">Todos</button>
+    <button class="chip" data-fd="si" aria-pressed="false">Tenemos</button>
+    <button class="chip" data-fd="no" aria-pressed="false">No tenemos</button>
+  </div>
+  <div id="lista-despensa"></div>
+</section>
+
+<section class="vista" id="v-compras" hidden>
+  <div class="banda">
+    <h2 class="tit">Lista de compras</h2>
+    <p class="nota" id="compras-nota"></p>
+    <div class="barra" id="compras-barra"><button class="btn alt" id="copiar">Copiar lista</button></div>
+  </div>
+  <div id="lista-compras"></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-radius:22px;padding:6px;box-shadow:0 2px 4px rgb(30 43 32/.08),0 12px 32px rgb(30 43 32/.14)}
+nav a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:50px;border-radius:16px;text-decoration:none;color:var(--soft);font-weight:600;font-size:14px;padding:0 4px}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acento);color:light-dark(#fff,#121611);font-size:12px;display:inline-grid;place-items:center}
+nav .n:empty{display:none}
+@media(max-width:400px){nav a{font-size:13px;gap:3px}nav .n{min-width:18px;height:18px;font-size:11px;padding:0 4px}}
+</style>
+<nav aria-label="Secciones"><div class="in">
+  <a href="#recetas" data-v="recetas">Recetas</a>
+  <a href="#semana" data-v="semana">Semana</a>
+  <a href="#despensa" data-v="despensa">Despensa</a>
+  <a href="#compras" data-v="compras">Compras <span class="n" id="n-compras"></span></a>
+</div></nav>
+
+<style>
+#hoja{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:10;padding-bottom:110px}
+#hoja[hidden]{display:none}
+.top{position:sticky;top:0;background:var(--bg);padding:10px 0;z-index:2}
+.volver{min-height:44px;padding:8px 14px 8px 8px;border-radius:12px;font-weight:600;color:var(--acento)}
+.hoja h2{font-size:clamp(32px,8vw,46px);margin:6px 0 14px}
+.portada{display:flex;justify-content:center;background:var(--banda);border-radius:28px;padding:22px;margin:4px 0 18px}
+.meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--soft);font-size:15px}
+.meta b{display:block;color:var(--ink);font-size:20px;font-family:Fraunces,Georgia,serif;font-weight:500}
+.tip{margin:18px 0 0;padding:14px 16px;border-radius:16px;background:light-dark(#FCEFD6,#3A2D12)}
+.hoja h3{font-size:24px;margin:30px 0 8px}
+.antes{margin:0;padding-left:20px}
+.antes li{padding:3px 0}
+.ing-r{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.ing-r .q{margin-left:auto;color:var(--soft);white-space:nowrap}
+.ing-r .ok{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1}
+.ing-r.tiene .ok{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#121611)}
+.ing-r.base .ok{border-style:dashed}
+.pasos{list-style:none;margin:0;padding:0;counter-reset:p}
+.pasos li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line);counter-increment:p}
+.pasos li::before{content:counter(p);grid-row:span 2;font-family:Fraunces,Georgia,serif;font-size:46px;line-height:.9;color:var(--acento);font-weight:650}
+.pasos p{margin:0}
+.timer{justify-self:start;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:10px;background:var(--banda);font-weight:600;font-variant-numeric:tabular-nums}
+.timer.corre{background:var(--acento);color:light-dark(#fff,#121611)}
+.timer.listo{background:var(--miel);color:#1d1200}
+.pie{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -6px 24px rgb(30 43 32/.08);padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+.pie .in{max-width:720px;margin:0 auto;display:flex;gap:10px}
+.pie .btn{flex:1}
+.fuente{font-size:14px;color:var(--soft);word-break:break-all}
+.campo{margin:18px 0 10px}
+.campo label{display:block;font-weight:600;margin-bottom:6px}
+.msg{margin-top:12px;color:var(--soft)}
+.msg.err{color:var(--miel);font-weight:600}
+.pick{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;text-align:left;border-bottom:1px solid var(--line);padding:8px 0}
+.pick b{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:18px}
+.pick small{display:block;color:var(--soft);font-size:13px}
+.pick .dd{flex:none;width:64px;font-weight:600}
+select,textarea{font:inherit;font-size:16px;color:inherit;width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+textarea{min-height:84px;resize:vertical}
+input[type=number],input[inputmode]{font-size:16px;min-height:46px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);width:100%}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.er{display:grid;grid-template-columns:minmax(0,1fr) 72px 92px 40px;gap:6px;align-items:center;margin-bottom:8px}
+.ep{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px 8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ep .m{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.ep .m input{width:80px}
+.x{width:40px;min-height:44px;border-radius:10px;color:var(--soft);font-size:20px}
+.mas{min-height:44px;font-weight:600;color:var(--acento);padding:0 4px}
+.peligro{margin-top:26px;min-height:44px;font-weight:600;color:var(--miel)}
+@media(max-width:420px){.er{grid-template-columns:minmax(0,1fr) 62px 84px 36px}}
+</style>
+<div id="hoja" hidden role="dialog" aria-modal="true" aria-labelledby="hoja-t"><div class="wrap hoja" id="hoja-c"></div></div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{flex:none;color:light-dark(#F7B3A3,#C8432D);font-weight:600;min-height:32px}
+#toast span{flex:1}
+</style>
+<div id="toast" hidden role="status"><span id="toast-t"></span><button id="toast-b" hidden>Deshacer</button></div>
+
+<script>
+/* Configuración: completa esto para compartir la despensa entre los dos teléfonos (ver LEEME.md).
+   Si queda vacío, todo se guarda solo en este navegador. */
+window.MENU_CONFIG = {
+  supabaseUrl: '',
+  supabaseKey: '',
+  hogar: 'nuestra-cocina'
+};
+</script>
+
+<script type="module">
+{
+const C = window.MENU_CONFIG || {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Ingredientes: [nombre, pasillo, siempre hay] ---------- */
+const I = {
+  sal:['Sal','Despensa',1], aceite:['Aceite','Despensa',1], ajo:['Ajo','Verduras',1], pimienta:['Pimienta','Despensa',1], comino:['Comino','Despensa',1], oregano:['Orégano','Despensa',1],
+  fideos:['Fideos spaghetti','Despensa'], tallarines:['Tallarines','Despensa'], arroz:['Arroz','Despensa'], lentejas:['Lentejas','Despensa'],
+  atun:['Atún en lata','Despensa'], salsa:['Salsa de tomate (caja)','Despensa'], soya:['Salsa de soya','Despensa'], maicena:['Maicena','Despensa'],
+  azucar:['Azúcar','Despensa'], caldo:['Caldo en cubo','Despensa'], panrallado:['Pan rallado','Despensa'], mayo:['Mayonesa','Despensa'],
+  arvejas:['Arvejas congeladas','Congelados'], porotosv:['Porotos verdes congelados','Congelados'],
+  molida:['Carne molida','Carnes'], posta:['Carne para saltear (posta o lomo)','Carnes'], bistec:['Bistec','Carnes'],
+  trutro:['Trutro entero de pollo','Carnes'], pechuga:['Pechuga de pollo (filetes)','Carnes'], salchichas:['Salchichas','Carnes'],
+  cebolla:['Cebolla','Verduras'], zanahoria:['Zanahoria','Verduras'], tomate:['Tomate','Verduras'], pimenton:['Pimentón','Verduras'],
+  papa:['Papa','Verduras'], zapallo:['Zapallo','Verduras'], choclo:['Choclo','Verduras'], cebollin:['Cebollín','Verduras'],
+  palta:['Palta','Verduras'], lechuga:['Lechuga','Verduras'], limon:['Limón','Verduras'],
+  huevo:['Huevos','Lácteos y huevos'], leche:['Leche','Lácteos y huevos'], mantequilla:['Mantequilla','Lácteos y huevos'],
+  crema:['Crema (caja)','Lácteos y huevos'], queso:['Queso rallado','Lácteos y huevos'],
+  tortillas:['Tortillas de trigo','Pan y tortillas']
+};
+const PASILLOS = ['Verduras','Carnes','Lácteos y huevos','Despensa','Congelados','Pan y tortillas','Otros'];
+/* Ingredientes que ustedes agregan en sus recetas (no están en la lista base) */
+let CUST = {};
+function refreshCust(){ CUST = {}; for(const r of ALL()) for(const x of r.ing) if(x.id?.startsWith('c-')) CUST[x.id] = x.txt }
+const info = id => I[id] || [CUST[id] || id, 'Otros'];
+const PLURAL = {cdita:'cditas',taza:'tazas',caja:'cajas',lata:'latas',diente:'dientes',filete:'filetes',cda:'cdas',tallo:'tallos'};
+
+/* ---------- Recetas para 2 personas: ing [id, cantidad, unidad]; pasos [texto, minutos] ---------- */
+const RAW = [
+{id:'bolognesa', t:'Fideos con salsa bolognesa', min:35, dif:'fácil',
+ antes:['Picar la cebolla chiquitita','Rallar la zanahoria','Picar 2 dientes de ajo'],
+ ing:[['fideos',250,'g'],['molida',300,'g'],['cebolla',1],['zanahoria',1],['salsa',1,'caja'],['ajo',2,'diente'],['oregano',1,'cdita'],['sal'],['aceite']],
+ pasos:[['En una sartén, calienta 1 cucharada de aceite a fuego medio. Agrega la cebolla y el ajo y revuelve hasta que la cebolla se vea transparente.',5],
+  ['Agrega la carne molida. Desármala con una cuchara de palo y cocina hasta que no quede nada rosado.',8],
+  ['Suma la zanahoria, la salsa de tomate, el orégano, sal y media taza de agua. Tapa y deja a fuego bajo.',15],
+  ['Mientras, hierve agua en una olla grande con una cucharadita de sal. Cuando hierva, echa los fideos y cuécelos el tiempo que dice el paquete.',9],
+  ['Cuela los fideos y sirve con la salsa encima.']]},
+{id:'chaufa', t:'Arroz chaufa con carne mongoliana', min:45, dif:'media',
+ tip:'Queda mejor con arroz cocido del día anterior. Si lo hacen el mismo día, extiendan el arroz en un plato para que se enfríe mientras preparan la carne.',
+ antes:['Cortar la carne en tiras delgadas','Cortar la cebolla y el pimentón en tiras','Picar el cebollín','Batir los huevos en un bowl'],
+ ing:[['arroz',1,'taza'],['posta',300,'g'],['huevo',2],['cebollin',2,'tallo'],['cebolla',1],['pimenton',1],['soya',6,'cda'],['maicena',1,'cda'],['azucar',1,'cda'],['ajo',2,'diente'],['aceite']],
+ pasos:[['Arroz: en una olla con 1 cucharada de aceite, revuelve el arroz 1 minuto. Agrega 2 tazas de agua hirviendo, tapa y deja a fuego bajo sin destapar.',15],
+  ['Mezcla la carne con la maicena y 2 cucharadas de soya. Déjala reposar mientras haces el huevo.'],
+  ['En la sartén con un poco de aceite, echa los huevos batidos y revuelve hasta que cuajen. Sácalos a un plato.',2],
+  ['Sube el fuego al máximo, agrega aceite y la carne. Déjala dorar sin moverla mucho.',4],
+  ['Agrega cebolla, pimentón y ajo. Después suma 2 cucharadas de soya, el azúcar y 3 cucharadas de agua, y revuelve hasta que la salsa espese. Saca la carne.',4],
+  ['En la misma sartén, echa el arroz, el huevo, el cebollín y 2 cucharadas de soya. Revuelve todo y sirve con la carne al lado.',3]]},
+{id:'cazuela', t:'Cazuela de pollo', min:55, dif:'media',
+ tip:'La versión con pollo es más rápida que la de vacuno. Para cortar el choclo usen un cuchillo grande y apóyenlo bien en la tabla.',
+ antes:['Pelar las papas y cortarlas en mitades','Cortar el zapallo en 2 trozos','Cortar el choclo en 4 rodajas','Pelar la zanahoria y cortarla en rodajas'],
+ ing:[['trutro',2],['papa',2],['zapallo',200,'g'],['choclo',1],['zanahoria',1],['porotosv',100,'g'],['arroz',3,'cda'],['caldo',1],['sal'],['oregano']],
+ pasos:[['En una olla grande pon 1,5 litros de agua, los trutros, el cubo de caldo y sal. Cuando hierva, baja a fuego medio. Si sale espuma, sácala con una cuchara.',20],
+  ['Agrega las papas, la zanahoria y el choclo.',10],
+  ['Agrega el zapallo, los porotos verdes y el arroz.',15],
+  ['Pincha una papa con un tenedor: si entra fácil, está lista. Prueba la sal y sirve con una pizca de orégano.']]},
+{id:'lentejas', t:'Lentejas', min:45, dif:'fácil',
+ antes:['Lavar las lentejas en un colador','Picar la cebolla y el pimentón','Rallar la zanahoria'],
+ ing:[['lentejas',250,'g'],['cebolla',1],['zanahoria',1],['pimenton',1],['arroz',3,'cda'],['caldo',1],['ajo',1,'diente'],['comino',1,'cdita'],['sal'],['aceite']],
+ pasos:[['Pon las lentejas en una olla con 1 litro de agua. Cuando hierva, baja a fuego medio.',20],
+  ['Mientras, en una sartén con aceite sofríe la cebolla, el pimentón, la zanahoria, el ajo y el comino.',7],
+  ['Echa el sofrito a la olla con el arroz y el cubo de caldo. Revuelve de vez en cuando; si se seca, agrega un poco de agua caliente.',15],
+  ['Prueba la sal y sirve.']]},
+{id:'guisoatun', t:'Guiso de atún con arroz', min:30, dif:'fácil',
+ antes:['Picar la cebolla y el pimentón','Picar los tomates','Escurrir el atún'],
+ ing:[['atun',2,'lata'],['arroz',1,'taza'],['cebolla',1],['tomate',2],['pimenton',1],['arvejas',100,'g'],['oregano'],['sal'],['aceite']],
+ pasos:[['Arroz: en una olla con 1 cucharada de aceite, revuelve el arroz 1 minuto. Agrega 2 tazas de agua hirviendo y sal, tapa y deja a fuego bajo.',15],
+  ['En una sartén con aceite, sofríe la cebolla y el pimentón.',5],
+  ['Agrega el tomate y cocina hasta que se ablande.',5],
+  ['Suma el atún, las arvejas, orégano y un cuarto de taza de agua.',5],
+  ['Sirve el guiso sobre el arroz.']]},
+{id:'albondigas', t:'Albóndigas con arroz', min:40, dif:'fácil',
+ antes:['Picar la cebolla bien chiquitita'],
+ ing:[['molida',400,'g'],['huevo',1],['panrallado',3,'cda'],['cebolla',1],['salsa',1,'caja'],['arroz',1,'taza'],['oregano'],['sal'],['pimienta'],['aceite']],
+ pasos:[['En un bowl mezcla con las manos la carne, el huevo, el pan rallado, la mitad de la cebolla, sal y pimienta.'],
+  ['Arma bolitas del tamaño de una nuez. Salen unas 14.'],
+  ['Arroz: en una olla con 1 cucharada de aceite, revuelve el arroz 1 minuto. Agrega 2 tazas de agua hirviendo y sal, tapa y deja a fuego bajo.',15],
+  ['En una sartén con aceite a fuego medio, dora las albóndigas dándolas vuelta.',6],
+  ['Agrega el resto de la cebolla, la salsa de tomate, orégano y media taza de agua. Tapa y deja a fuego bajo.',15],
+  ['Sirve las albóndigas con salsa sobre el arroz.']]},
+{id:'pollopure', t:'Pollo a la plancha con puré', min:25, dif:'fácil',
+ antes:['Pelar las papas y cortarlas en cuartos'],
+ ing:[['pechuga',2,'filete'],['papa',4],['leche',0.5,'taza'],['mantequilla',1,'cda'],['oregano'],['sal'],['pimienta'],['aceite']],
+ pasos:[['Pon las papas en una olla con agua fría y sal. Desde que hierve, cuenta el tiempo. Están listas cuando el tenedor entra fácil.',15],
+  ['Mientras, condimenta el pollo con sal, pimienta y orégano por los dos lados.'],
+  ['Calienta una sartén con un poco de aceite a fuego medio-alto. Pon el pollo y no lo muevas.',5],
+  ['Da vuelta el pollo. Para saber si está listo, córtalo al medio: no debe quedar rosado.',5],
+  ['Cuela las papas, agrega la mantequilla y la leche caliente, y muélelas con un tenedor o moledor.']]},
+{id:'arrozpollo', t:'Arroz con pollo en una olla', min:40, dif:'fácil',
+ antes:['Cortar el pollo en cubos','Picar la cebolla y el pimentón','Rallar la zanahoria'],
+ ing:[['pechuga',2,'filete'],['arroz',1,'taza'],['cebolla',1],['pimenton',1],['zanahoria',1],['arvejas',100,'g'],['caldo',1],['comino'],['sal'],['aceite']],
+ pasos:[['En una olla con aceite, dora el pollo a fuego medio-alto.',5],
+  ['Agrega la cebolla, el pimentón, la zanahoria y el comino.',5],
+  ['Suma el arroz y revuelve 1 minuto.'],
+  ['Agrega 2 tazas de agua caliente, el cubo de caldo y las arvejas. Tapa y deja a fuego bajo sin destapar.',18],
+  ['Apaga el fuego y deja reposar tapado antes de servir.',5]]},
+{id:'tallarinatun', t:'Tallarines con atún y crema', min:20, dif:'fácil',
+ antes:['Picar la cebolla','Escurrir el atún'],
+ ing:[['tallarines',250,'g'],['atun',2,'lata'],['crema',1,'caja'],['cebolla',1],['queso',50,'g'],['sal'],['pimienta'],['aceite']],
+ pasos:[['Hierve agua con sal en una olla grande y cuece los tallarines el tiempo que dice el paquete.',9],
+  ['Mientras, en una sartén con aceite sofríe la cebolla.',5],
+  ['Agrega el atún y revuelve.',2],
+  ['Echa la crema, sal y pimienta, y deja a fuego bajo.',3],
+  ['Cuela los tallarines, mézclalos con la salsa y sirve con queso rallado encima.']]},
+{id:'tacos', t:'Tacos de carne molida', min:25, dif:'fácil',
+ antes:['Picar la cebolla','Picar los tomates en cubitos','Cortar la lechuga en tiras','Moler la palta con sal'],
+ ing:[['tortillas',6],['molida',300,'g'],['cebolla',1],['tomate',2],['palta',1],['lechuga',0.5],['queso',50,'g'],['comino',1,'cdita'],['ajo',1,'diente'],['sal'],['aceite']],
+ pasos:[['En una sartén con aceite, sofríe la cebolla y el ajo.',4],
+  ['Agrega la carne, el comino y sal. Desarma la carne y cocina hasta que no quede rosada.',8],
+  ['Calienta las tortillas en una sartén sin aceite, unos 30 segundos por lado.',2],
+  ['Armen los tacos en la mesa: carne, tomate, lechuga, palta y queso.']]},
+{id:'pollohorno', t:'Pollo al horno con papas', min:65, dif:'fácil',
+ tip:'Son 65 minutos en total, pero ustedes trabajan solo 10. El resto lo hace el horno.',
+ antes:['Pelar las papas y cortarlas en gajos','Partir el limón'],
+ ing:[['trutro',2],['papa',4],['limon',1],['ajo',3,'diente'],['oregano'],['sal'],['pimienta'],['aceite']],
+ pasos:[['Prende el horno a 200 °C para que se caliente.',10],
+  ['En una fuente para horno pon las papas con aceite y sal. Encima, los trutros con sal, pimienta, orégano, el ajo y el jugo del limón.'],
+  ['Al horno.',25],
+  ['Saca la fuente con guantes, da vuelta las papas y devuélvela al horno.',25],
+  ['Está listo cuando la piel está dorada y al pinchar el trutro sale jugo transparente, no rosado.']]},
+{id:'salchichas', t:'Salchichas con puré y ensalada', min:20, dif:'fácil',
+ antes:['Pelar las papas y cortarlas en cuartos','Lavar la lechuga y cortar los tomates'],
+ ing:[['salchichas',6],['papa',4],['leche',0.5,'taza'],['mantequilla',1,'cda'],['tomate',2],['lechuga',0.5],['sal'],['aceite']],
+ pasos:[['Pon las papas en una olla con agua fría y sal. Desde que hierve, cuenta el tiempo.',15],
+  ['En otra olla con agua hirviendo, echa las salchichas.',5],
+  ['Arma la ensalada con lechuga y tomate, aceite y sal.'],
+  ['Cuela las papas, agrega mantequilla y leche caliente, y muélelas.']]},
+{id:'pobre', t:'Bistec con papas, cebolla y huevo', min:35, dif:'fácil',
+ tip:'Es un a lo pobre simple: las papas van en sartén en vez de fritura, así no hay olla con aceite hirviendo.',
+ antes:['Pelar las papas y cortarlas en rodajas delgadas','Cortar la cebolla en tiras'],
+ ing:[['bistec',2],['papa',3],['huevo',2],['cebolla',1],['sal'],['aceite']],
+ pasos:[['En una sartén grande con aceite, pon las papas con sal. Tapa y cocina a fuego medio, dándolas vuelta cada tanto.',15],
+  ['En otra sartén, cocina la cebolla a fuego bajo hasta que esté blanda y doradita. Sácala.',10],
+  ['Sube el fuego al máximo y pon los bistecs con sal.',3],
+  ['Dalos vuelta.',3],
+  ['Fríe los huevos en la misma sartén a fuego medio.',3],
+  ['Sirve el bistec con papas, cebolla y el huevo arriba.']]},
+{id:'wraps', t:'Wraps de pollo', min:20, dif:'fácil',
+ antes:['Cortar el pollo en tiras','Cortar la lechuga y el tomate','Cortar la palta en láminas'],
+ ing:[['tortillas',4],['pechuga',2,'filete'],['lechuga',0.5],['tomate',1],['palta',1],['mayo',2,'cda'],['sal'],['pimienta'],['aceite']],
+ pasos:[['Condimenta el pollo con sal y pimienta y cocínalo en una sartén con aceite a fuego medio-alto, revolviendo.',8],
+  ['Calienta cada tortilla en una sartén sin aceite, unos 30 segundos por lado.',2],
+  ['Unta mayonesa, pon pollo, lechuga, tomate y palta.'],
+  ['Dobla los lados hacia adentro y enrolla apretado.']]}
+];
+const R = RAW.map(r => ({...r, ing: r.ing.map(([id,c,u]) => ({id,c,u}))}));
+
+/* Cada receta se dibuja como un plato visto desde arriba, con el color de su comida */
+const COL = {bolognesa:'#C9533B',chaufa:'#D8A246',cazuela:'#E7A93F',lentejas:'#8B5E3C',guisoatun:'#D9825B',albondigas:'#A9472F',pollopure:'#EBCB8B',arrozpollo:'#E0B24F',tallarinatun:'#EED69A',tacos:'#C56A3B',pollohorno:'#C78A3D',salchichas:'#D3644F',pobre:'#8E4B33',wraps:'#93BE72'};
+const hash = t => { let h = 7; for(const c of String(t)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h };
+function plato(r, px=64){
+  const h = hash(r?.t || r?.id || ''), vacio = !r;
+  const col = vacio ? 'none' : COL[r.id] || ['#D8A246','#C9533B','#93BE72','#E7A93F','#8B5E3C','#D9825B'][h%6];
+  const dots = vacio ? '' : Array.from({length:7}, (_,i) => {
+    const a = (h%360 + i*51 + ((h>>i)&31)) * Math.PI/180, d = 4 + ((h>>(i*2))&7) + (i%3)*2;
+    return `<circle cx="${(32+Math.cos(a)*d).toFixed(1)}" cy="${(32+Math.sin(a)*d).toFixed(1)}" r="${(2+((h>>(i*3))&3)*.5).toFixed(1)}" style="fill:${i%2?'rgb(255 255 255/.55)':'rgb(60 25 10/.28)'}"/>`
+  }).join('');
+  return `<svg class="plato-svg" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31.5" style="fill:var(--borde)"/><circle cx="32" cy="33" r="27" style="fill:rgb(30 43 32/.08)"/><circle cx="32" cy="32" r="27" style="fill:#fff"/><circle cx="32" cy="32" r="22" style="fill:none;stroke:#EEF1EA;stroke-width:1.2"/>${vacio ? '<circle cx="32" cy="32" r="16" style="fill:none;stroke:#D9E0D2;stroke-width:1.5;stroke-dasharray:3 3"/>' : `<circle cx="32" cy="32" r="16.5" style="fill:${col}"/>`}${dots}</svg>`;
+}
+
+/* ---------- Fechas ---------- */
+const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoy = () => { const d = new Date(); d.setHours(0,0,0,0); return d };
+function semana(off){
+  const h = hoy(), l = new Date(h); l.setDate(h.getDate() - (h.getDay()+6)%7 + 7*off);
+  return DIAS.map((n,i) => { const d = new Date(l); d.setDate(l.getDate()+i); return {n, d, f:ymd(d), pasado:d<h, hoy:ymd(d)===ymd(h)} });
+}
+function rango(off){ const s = semana(off), a = s[0].d, b = s[6].d; return a.getMonth()===b.getMonth() ? `${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}` : `${a.getDate()} de ${MESES[a.getMonth()]} al ${b.getDate()} de ${MESES[b.getMonth()]}` }
+
+/* ---------- Estado y guardado ---------- */
+const LS = 'menu-pareja-v1';
+const S = {tengo:new Set(), plan:{}, extra:[], filtro:'todas', off:0};
+let db = null;
+function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify({tengo:[...S.tengo], plan:S.plan, extra:S.extra})) }catch(e){} }
+function loadLocal(){
+  try{
+    const d = JSON.parse(localStorage.getItem(LS)||'null'); if(!d) return;
+    S.tengo = new Set(d.tengo||[]); S.extra = d.extra||[]; S.plan = d.plan||{};
+    if(d.semana && !d.plan){ const libres = semana(0).filter(x=>!x.pasado); d.semana.forEach((id,i)=>{ if(libres[i]) S.plan[libres[i].f] = id }) }
+  }catch(e){}
+}
+async function pull(){
+  const h = C.hogar;
+  const [a,b,c] = await Promise.all([
+    db.from('despensa').select('ingrediente').eq('hogar',h),
+    db.from('plan').select('fecha,receta').eq('hogar',h),
+    db.from('recetas').select('datos').eq('hogar',h)]);
+  const err = a.error||b.error||c.error; if(err) throw err;
+  S.tengo = new Set(a.data.map(r=>r.ingrediente));
+  S.plan = Object.fromEntries(b.data.map(r=>[r.fecha, r.receta]));
+  S.extra = c.data.map(r=>r.datos);
+  saveLocal(); render();
+}
+async function remoto(fn){
+  saveLocal();
+  if(!db) return;
+  try{ const {error} = await fn(); if(error) throw error }
+  catch(e){ toast('No se guardó en la nube. Revisen la conexión.') }
+}
+function setTengo(id, on){
+  on ? S.tengo.add(id) : S.tengo.delete(id);
+  remoto(() => on ? db.from('despensa').upsert({hogar:C.hogar, ingrediente:id}) : db.from('despensa').delete().match({hogar:C.hogar, ingrediente:id}));
+}
+function setPlan(f, id){
+  id ? S.plan[f] = id : delete S.plan[f];
+  remoto(() => id ? db.from('plan').upsert({hogar:C.hogar, fecha:f, receta:id}) : db.from('plan').delete().match({hogar:C.hogar, fecha:f}));
+}
+function guardarReceta(r){
+  const i = S.extra.findIndex(x=>x.id===r.id);
+  i>=0 ? S.extra[i] = r : S.extra.push(r);
+  remoto(() => db.from('recetas').upsert({hogar:C.hogar, id:r.id, datos:r}));
+}
+function delReceta(id){
+  S.extra = S.extra.filter(r=>r.id!==id);
+  if(!R.some(r=>r.id===id)) for(const f in S.plan) if(S.plan[f]===id) setPlan(f, null);
+  remoto(() => db.from('recetas').delete().match({hogar:C.hogar, id}));
+}
+
+/* ---------- Lógica ---------- */
+const original = id => R.some(r=>r.id===id);
+const ALL = () => [...R.map(r => S.extra.find(e=>e.id===r.id) || r), ...S.extra.filter(e=>!original(e.id))];
+const get = id => ALL().find(r=>r.id===id);
+const base = id => !!I[id]?.[2];
+const falta = r => r.ing.filter(x => x.id && !base(x.id) && !S.tengo.has(x.id));
+function estado(r){ const n = falta(r).length; return n===0 ? 'lista' : n<=2 ? 'casi' : 'falta' }
+const ORD = {lista:0, casi:1, falta:2};
+function num(n){ const f = {0.25:'¼',0.5:'½',0.75:'¾'}; const e = Math.floor(n), d = +(n-e).toFixed(2); return f[d] ? (e? e:'') + f[d] : String(+n.toFixed(1)).replace('.',',') }
+function cant(c,u){ if(!c) return u==='cdita' ? '' : 'a gusto'; if(!u) return num(c); const p = c>1 && PLURAL[u] ? PLURAL[u] : u; return num(c)+' '+p }
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const CLAVES = Object.entries(I).map(([id,[n]]) => [id, norm(n).replace(/\s*\(.*\)/,'')])
+  .concat([['molida','carne molida'],['pechuga','pollo'],['huevo','huevo'],['atun','atun'],['fideos','fideo'],['fideos','spaghetti'],['tallarines','tallarin'],['papa','papa'],['salsa','salsa de tomate'],['tomate','tomate'],['soya','soya'],['queso','queso']])
+  .sort((a,b)=>b[1].length-a[1].length);
+const RX = CLAVES.map(([id,k]) => [id, new RegExp('(^|[^a-z])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(s|es)?([^a-z]|$)')]);
+function match(txt){ const t = norm(txt); const hit = RX.find(([,rx]) => rx.test(t)); return hit ? hit[0] : null }
+/* Convierte "500 g de porotos granados" en cantidad, unidad y nombre */
+const UMAP = {g:'g',gr:'g',grs:'g',gramo:'g',gramos:'g',kg:'kg',kilo:'kg',kilos:'kg',ml:'ml',l:'l',litro:'l',litros:'l',taza:'taza',tazas:'taza',cda:'cda',cdas:'cda',cucharada:'cda',cucharadas:'cda',cdita:'cdita',cditas:'cdita',cucharadita:'cdita',cucharaditas:'cdita',lata:'lata',latas:'lata',caja:'caja',cajas:'caja',diente:'diente',dientes:'diente',filete:'filete',filetes:'filete',tallo:'tallo',tallos:'tallo',unidad:'',unidades:''};
+const FRAC = {'½':.5,'¼':.25,'¾':.75};
+function parseLinea(txt){
+  const m = /^\s*(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[½¼¾])\s*([a-záéíóú]+\.?)?\s+(?:de\s+)?(.+)$/i.exec(txt.trim());
+  if(!m) return {c:null, u:'', n:txt.trim()};
+  let c = FRAC[m[1]] ?? (m[1].includes('/') ? m[1].split('/').reduce((a,b)=>+a/+b) : parseFloat(m[1].replace(',','.')));
+  let u = m[2] ? UMAP[norm(m[2]).replace('.','')] : '';
+  let n = m[3];
+  if(m[2] && u===undefined){ n = m[2]+' '+m[3]; u = '' }
+  n = n.replace(/\s*\(.*?\)/g,'').trim();
+  return {c, u, n: n[0].toUpperCase()+n.slice(1)};
+}
+const POR_NOMBRE = Object.fromEntries(Object.entries(I).map(([id,[n]])=>[norm(n.replace(/\s*\(.*\)/,'')), id]).concat(Object.entries(I).map(([id,[n]])=>[norm(n), id])));
+function aIng(n, c, u, prev){
+  const id = POR_NOMBRE[norm(n)];
+  if(id) return {id, c, u};
+  const antes = prev?.ing.find(x => x.txt && norm(x.txt)===norm(n));
+  return {id: antes?.id || match(n) || 'c-'+norm(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''), c, u, txt:n};
+}
+const enSemana = off => semana(off).filter(x=>S.plan[x.f] && get(S.plan[x.f]));
+
+/* ---------- Vistas ---------- */
+function vista(){
+  const v = (location.hash||'#recetas').slice(1);
+  const ok = ['recetas','semana','despensa','compras'].includes(v) ? v : 'recetas';
+  for(const s of document.querySelectorAll('.vista')) s.hidden = s.id !== 'v-'+ok;
+  document.body.dataset.v = ok; scrollTo(0,0);
+  for(const a of document.querySelectorAll('nav a')) a.dataset.v===ok ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
+}
+function render(){ refreshCust(); renderHoy(); renderRecetas(); renderSemana(); renderDespensa(); renderCompras() }
+
+function renderHoy(){
+  const h = hoy(), f = ymd(h), r = S.plan[f] && get(S.plan[f]);
+  $('fecha').textContent = DIAS[(h.getDay()+6)%7]+' '+h.getDate()+' de '+MESES[h.getMonth()];
+  const n = ALL().filter(x=>estado(x)==='lista').length;
+  $('hoy').innerHTML = r
+    ? `${plato(r,84)}<div class="tx"><div class="et">Hoy almuerzan</div><h2>${esc(r.t)}</h2><div class="acc"><button class="btn" data-open="${esc(r.id)}">Ver receta</button><button class="btn alt" data-elegir="${f}">Cambiar</button></div></div>`
+    : `${plato(null,84)}<div class="tx"><div class="et">Hoy no hay almuerzo elegido</div><h2>${n ? 'Con lo que tienen salen '+n+(n===1?' plato':' platos') : 'Marquen la despensa para ver qué sale'}</h2><div class="acc"><button class="btn" data-elegir="${f}">Elegir almuerzo</button></div></div>`;
+}
+
+function renderRecetas(){
+  for(const b of document.querySelectorAll('.chip')) b.setAttribute('aria-pressed', b.dataset.f===S.filtro);
+  const dia = {}; for(const x of enSemana(S.off)) (dia[S.plan[x.f]] ||= []).push(x.n.toLowerCase());
+  let rs = ALL().map((r,i)=>({r,i,e:estado(r)}));
+  if(S.filtro==='lista') rs = rs.filter(x=>x.e==='lista');
+  if(S.filtro==='casi') rs = rs.filter(x=>x.e==='casi');
+  if(S.filtro==='semana') rs = rs.filter(x=>dia[x.r.id]);
+  rs.sort((a,b)=>ORD[a.e]-ORD[b.e] || a.i-b.i);
+  const vac = {lista:'Todavía no sale ningún plato completo. Revisen la despensa o miren los que les falta poco.', casi:'No hay platos a los que les falte poco.', semana:'No hay platos en el plan de esta semana. Toquen “Planificar” en los que quieran cocinar.', todas:''};
+  $('lista-recetas').innerHTML = rs.length ? rs.map(({r,e}) => {
+    const f = falta(r);
+    const d = dia[r.id] ? 'El '+dia[r.id].join(' y el ') : '';
+    const est = e==='lista' ? 'Tienen todo' : e==='casi' ? 'Falta '+f.map(x=>info(x.id)[0].replace(/\s*\(.*\)/,'').toLowerCase()).join(' y ') : 'Faltan '+f.length+' cosas';
+    return `<li class="card"><button class="row" data-open="${esc(r.id)}">${plato(r)}<span class="tx"><b>${esc(r.t)}</b><small>${r.min ? esc(r.min)+' min' : 'sin tiempo'}, ${esc(r.dif||'')}</small><span class="est est-${e}">${esc(est)}</span>${d ? `<span class="dias-tag">${esc(d)}</span>` : ''}</span></button><button class="pin" data-plan="${esc(r.id)}" aria-pressed="${!!dia[r.id]}" aria-label="Planificar ${esc(r.t)}">${dia[r.id] ? 'En el plan' : 'Planificar'}</button></li>`;
+  }).join('') : `<li class="vacio">${vac[S.filtro]}</li>`;
+}
+
+function renderSemana(){
+  const sem = semana(S.off);
+  $('sem-rango').textContent = S.off===0 ? 'Esta semana' : S.off===1 ? 'Próxima semana' : rango(S.off);
+  $('tira').innerHTML = sem.map(x => {
+    const r = S.plan[x.f] && get(S.plan[x.f]);
+    return `<button class="td ${x.hoy?'es-hoy':''} ${x.pasado?'pasado':''}" data-ir="${x.f}" aria-label="${x.n} ${x.d.getDate()}${r?': '+esc(r.t):''}">${plato(r||null,40)}<span>${x.n.slice(0,2)}</span><b>${x.d.getDate()}</b></button>`;
+  }).join('');
+  const n = enSemana(S.off).length;
+  $('sem-prog').innerHTML = `<i style="--p:${n/7*100}%"></i>${n} de 7 almuerzos`;
+  $('lista-dias').innerHTML = sem.map(x => {
+    const r = S.plan[x.f] && get(S.plan[x.f]);
+    const cab = `<div class="dcab"><span class="dn">${x.n} <small>${x.d.getDate()} de ${MESES[x.d.getMonth()]}</small></span>${x.hoy?'<span class="pill">Hoy</span>':''}</div>`;
+    const cuerpo = r
+      ? `<button class="ver" data-open="${esc(r.id)}">${plato(r, x.pasado?44:64)}<span><b>${esc(r.t)}</b><small>${r.min ? esc(r.min)+' min' : 'sin tiempo'}, ${estado(r)==='lista'?'tienen todo':'falta '+falta(r).length+(falta(r).length===1?' cosa':' cosas')}</small></span></button>${x.pasado?'':`<div class="dacc"><button class="mini" data-elegir="${x.f}">Cambiar</button><button class="mini" data-quitar-dia="${x.f}">Quitar</button></div>`}`
+      : `<button class="elegir" data-elegir="${x.f}">${plato(null, x.pasado?44:64)}<span>${x.pasado?'Sin almuerzo':'Elegir almuerzo'}</span></button>`;
+    return `<li class="dia ${x.hoy?'es-hoy':''} ${x.pasado?'pasado':''}" id="d-${x.f}">${cab}${cuerpo}</li>`;
+  }).join('');
+}
+
+/* Color de cada ingrediente para su ícono en la despensa */
+const ICOL = {fideos:'#EBC97A',tallarines:'#EBC97A',arroz:'#F4EEDD',lentejas:'#9A6B45',atun:'#C9A48B',salsa:'#D2442F',soya:'#4A2C1E',maicena:'#F5F2EA',azucar:'#F7F5EF',caldo:'#D9A63A',panrallado:'#D8AE6B',mayo:'#F5E7B5',arvejas:'#6DAA4B',porotosv:'#5E9A44',molida:'#B4523E',posta:'#A3402F',bistec:'#9C3B2C',trutro:'#E2B48A',pechuga:'#F0CBB0',salchichas:'#CF6D55',cebolla:'#E8D9C4',zanahoria:'#EC8A35',tomate:'#DB4434',pimenton:'#C9352B',papa:'#D8B884',zapallo:'#E9A23A',choclo:'#F2CA47',cebollin:'#7FB66A',palta:'#6F9E45',lechuga:'#8DC56E',limon:'#F0D648',huevo:'#F2E1BC',leche:'#F6F3EC',mantequilla:'#F5DC86',crema:'#F7F1E3',queso:'#F2CF6B',tortillas:'#E9D3A3'};
+function renderDespensa(){
+  for(const b of document.querySelectorAll('[data-fd]')) b.setAttribute('aria-pressed', b.dataset.fd===(S.fd||'todos'));
+  const q = norm($('buscar').value||'');
+  const todos = [...Object.keys(I), ...Object.keys(CUST)].filter(id => !base(id));
+  const tienen = todos.filter(id => S.tengo.has(id)).length;
+  $('desp-prog').innerHTML = `<i style="--p:${todos.length ? tienen/todos.length*100 : 0}%"></i>Tienen ${tienen} de ${todos.length}`;
+  const ids = todos.filter(id => (!q || norm(info(id)[0]).includes(q)) && (S.fd==='si' ? S.tengo.has(id) : S.fd==='no' ? !S.tengo.has(id) : true));
+  const html = PASILLOS.map(p => {
+    const de = ids.filter(id => info(id)[1]===p); if(!de.length) return '';
+    return `<div class="pas"><h3>${p}</h3><div class="tiles">${de.map(id => {
+      const usos = ALL().filter(r=>r.ing.some(x=>x.id===id)).length, t = S.tengo.has(id);
+      return `<button class="tile" data-tg="${esc(id)}" aria-pressed="${t}" style="--c:${ICOL[id] || ['#D8A246','#93BE72','#C9533B','#E7A93F'][hash(id)%4]}"><span class="ic" aria-hidden="true"></span><span><b>${esc(info(id)[0].replace(/\s*\(.*\)/,''))}</b><small>${usos} ${usos===1?'receta':'recetas'}</small></span></button>`}).join('')}</div></div>`;
+  }).join('');
+  $('lista-despensa').innerHTML = html || `<p class="vacio">${q ? 'No encontré ese ingrediente.' : S.fd==='si' ? 'Todavía no marcan nada. Toquen lo que tienen en “Todos”.' : 'Tienen todo marcado.'}</p>`;
+}
+
+function calcCompras(){
+  const m = new Map(), otros = [];
+  for(const x of enSemana(S.off).filter(x=>!x.pasado)){
+    const r = get(S.plan[x.f]);
+    for(const i of r.ing){
+      if(!i.id){ otros.push({txt:i.txt + (i.c ? ' ('+cant(i.c,i.u)+')' : ''), r:r.t}); continue }
+      if(base(i.id) || S.tengo.has(i.id)) continue;
+      const e = m.get(i.id) || {id:i.id, u:{}, para:[]};
+      if(i.c) e.u[i.u||''] = (e.u[i.u||'']||0) + i.c;
+      if(!e.para.includes(r.t)) e.para.push(r.t);
+      m.set(i.id, e);
+    }
+  }
+  return {items:[...m.values()], otros};
+}
+const cantTotal = e => Object.entries(e.u).map(([u,c])=>cant(c,u)).join(' + ');
+function renderCompras(){
+  const {items, otros} = calcCompras();
+  $('n-compras').textContent = items.length || '';
+  const n = enSemana(S.off).filter(x=>!x.pasado).length;
+  const cual = S.off===0 ? 'esta semana' : S.off===1 ? 'la próxima semana' : 'la semana del '+rango(S.off);
+  $('compras-nota').textContent = !n ? 'Planifiquen almuerzos en Semana y aquí aparece lo que falta comprar para '+cual+'.'
+    : !items.length && !otros.length ? 'Tienen todo para los '+n+' almuerzos de '+cual+'.'
+    : 'Para '+n+' '+(n===1?'almuerzo':'almuerzos')+' de '+cual+'. Al marcar algo, pasa a la despensa.';
+  $('compras-barra').hidden = !items.length;
+  $('lista-compras').innerHTML = PASILLOS.map(p => {
+    const de = items.filter(e => info(e.id)[1]===p); if(!de.length) return '';
+    return `<div class="grupo"><h3>${p}</h3><ul class="ings">${de.map(e => `<li><label><input type="checkbox" data-compre="${e.id}"><span>${esc(info(e.id)[0])}<br><small style="margin:0">${esc(e.para.join(', '))}</small></span><small>${cantTotal(e)}</small></label></li>`).join('')}</ul></div>`;
+  }).join('') + (otros.length ? `<div class="grupo"><h3>Revisar en la receta</h3><ul class="ings">${otros.map(o=>`<li><label><input type="checkbox"><span>${esc(o.txt)}<br><small style="margin:0">${esc(o.r)}</small></span></label></li>`).join('')}</ul></div>` : '');
+}
+
+/* ---------- Hoja ---------- */
+let abierta = null, volverA = null;
+const timers = {};
+function abrir(html, id){ abierta = id; $('hoja-c').innerHTML = html; $('hoja').hidden = false; $('hoja').scrollTop = 0; document.body.style.overflow='hidden'; $('hoja').querySelector('.volver')?.focus() }
+function cerrar(){ $('hoja').hidden = true; document.body.style.overflow=''; abierta = null; for(const k in timers){ clearInterval(timers[k]); delete timers[k] } render() }
+const atras = (txt='Volver') => `<div class="top"><button class="volver" data-cerrar>‹ ${txt}</button></div>`;
+
+function htmlReceta(r){
+  const e = estado(r), f = falta(r).length;
+  const est = {lista:'Tienen todo', casi:'Falta '+f+(f===1?' cosa':' cosas'), falta:'Faltan '+f+' cosas'}[e];
+  return `${atras()}
+  <div class="portada">${plato(r,150)}</div>
+  <h2 id="hoja-t">${esc(r.t)}</h2>
+  <div class="meta"><span><b>${r.min ? esc(r.min)+' min' : '–'}</b>tiempo total</span><span><b>${esc(r.dif||'')}</b>dificultad</span><span><b>2</b>porciones</span><span><b>${est}</b>despensa</span></div>
+  ${r.tip ? `<p class="tip">${esc(r.tip)}</p>` : ''}
+  ${r.fuente ? `<p class="fuente">Fuente: <a href="${esc(r.fuente)}">${esc(r.fuente)}</a></p>` : ''}
+  <h3>Ingredientes</h3>
+  <div id="ing-r">${htmlIngs(r)}</div>
+  ${r.antes?.length ? `<h3>Antes de prender el fuego</h3><ul class="antes">${r.antes.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+  <h3>Paso a paso</h3>
+  <ol class="pasos">${r.pasos.map(([t,m],i)=>`<li><p>${esc(t)}</p>${m ? `<button class="timer" data-timer="${i}" data-min="${+m}">Iniciar ${+m} min</button>` : ''}</li>`).join('')}</ol>
+  <div class="pie"><div class="in">
+    <button class="btn" data-plan="${esc(r.id)}">Planificar</button>
+    <button class="btn alt" data-editar="${esc(r.id)}">Editar</button>
+  </div></div>`;
+}
+function htmlIngs(r){
+  return r.ing.map(x => {
+    const q = x.c || !x.txt ? `<span class="q">${cant(x.c,x.u)}</span>` : '';
+    if(!x.id) return `<div class="ing-r"><span class="ok" aria-hidden="true"></span><span>${esc(x.txt)}</span>${q}</div>`;
+    const b = base(x.id), t = b || S.tengo.has(x.id);
+    return `<button class="ing-r ${t?'tiene':''} ${b?'base':''}" ${b?'disabled':''} data-ing="${x.id}" aria-pressed="${t}"><span class="ok" aria-hidden="true">${t?'✓':''}</span><span>${esc(x.txt || info(x.id)[0])}</span>${q}</button>`;
+  }).join('');
+}
+
+/* Elegir día para una receta */
+function abrirDias(rid){
+  const r = get(rid); if(!abierta?.startsWith('dias:')) volverA = abierta;
+  abrir(`${atras()}<h2 id="hoja-t">¿Qué día?</h2><p class="nota">${esc(r.t)}</p>
+  <div class="semnav"><button class="flecha" data-doff="-1" aria-label="Semana anterior">‹</button><b>${S.off===0?'Esta semana':S.off===1?'Próxima semana':rango(S.off)}</b><button class="flecha" data-doff="1" aria-label="Semana siguiente">›</button></div>
+  ${semana(S.off).map(x => { const o = S.plan[x.f] && get(S.plan[x.f]); return `<button class="pick" data-dia="${x.f}" data-rid="${esc(rid)}" ${x.pasado?'disabled style="opacity:.5"':''}><span class="dd">${x.n.slice(0,3)} ${x.d.getDate()}</span><span>${o ? `<b>${esc(o.t)}</b><small>${o.id===rid?'Ya está este día':'Se reemplaza'}</small>` : '<small>Libre</small>'}</span></button>` }).join('')}`, 'dias:'+rid);
+}
+/* Elegir receta para un día */
+function abrirElegir(f){
+  const dd = new Date(f+'T12:00'), x = {n:DIAS[(dd.getDay()+6)%7], d:dd};
+  const rs = ALL().map((r,i)=>({r,i,e:estado(r)})).sort((a,b)=>ORD[a.e]-ORD[b.e]||a.i-b.i);
+  abrir(`${atras('Semana')}<h2 id="hoja-t">${x.n} ${x.d.getDate()}</h2><p class="nota">Elijan el almuerzo. Primero salen los que pueden cocinar con lo que tienen.</p>
+  ${rs.map(({r,e}) => `<button class="pick" data-dia="${f}" data-rid="${esc(r.id)}">${plato(r,46)}<span><b>${esc(r.t)}</b><small>${r.min ? esc(r.min)+' min' : 'sin tiempo'}, ${{lista:'tienen todo',casi:'falta poco',falta:'falta más'}[e]}</small></span></button>`).join('')}`, 'elegir');
+}
+
+/* Editor de recetas */
+const UNIDADES = [['','unid.'],['g','g'],['kg','kg'],['ml','ml'],['l','litro'],['taza','taza'],['cda','cda'],['cdita','cdita'],['caja','caja'],['lata','lata'],['diente','diente'],['filete','filete'],['tallo','tallo']];
+const filaIng = (n='',c='',u='') => `<div class="er"><input type="text" class="e-n" list="catalogo" value="${esc(n)}" placeholder="Ingrediente" aria-label="Ingrediente"><input class="e-c" inputmode="decimal" value="${esc(c)}" placeholder="Cant." aria-label="Cantidad"><select class="e-u" aria-label="Unidad">${UNIDADES.map(([v,l])=>`<option value="${v}" ${v===(u||'')?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="x" data-quitar-fila aria-label="Quitar ingrediente">×</button></div>`;
+const filaPaso = (t='',m='') => `<div class="ep"><textarea class="e-p" aria-label="Paso" placeholder="Qué hay que hacer">${esc(t)}</textarea><button type="button" class="x" data-quitar-fila aria-label="Quitar paso">×</button><label class="m">Temporizador <input class="e-m" inputmode="numeric" value="${esc(m||'')}" placeholder="0"> min</label></div>`;
+function abrirEditor(id){
+  const r = id ? get(id) : {t:'', min:'', dif:'fácil', tip:'', antes:[], ing:[], pasos:[]};
+  volverA = id || null;
+  const ings = r.ing.length ? r.ing.map(x => filaIng(x.txt || info(x.id)[0] || '', x.c ? String(x.c).replace('.',',') : '', x.u)).join('') : filaIng()+filaIng()+filaIng();
+  const pasos = r.pasos.length ? r.pasos.map(([t,m])=>filaPaso(t,m)).join('') : filaPaso()+filaPaso();
+  const quitar = !id ? '' : original(id) ? (S.extra.some(e=>e.id===id) ? `<button type="button" class="peligro" data-restaurar="${esc(id)}">Volver a la receta original</button>` : '') : `<button type="button" class="peligro" data-borrar="${esc(id)}">Borrar receta</button>`;
+  abrir(`${atras(id ? 'Volver sin guardar' : 'Recetas')}<h2 id="hoja-t">${id ? 'Editar receta' : 'Nueva receta'}</h2>
+  <form id="f-edit" data-id="${esc(id||'')}">
+    <div class="campo"><label for="e-t">Nombre</label><input type="text" id="e-t" value="${esc(r.t)}" required></div>
+    <div class="dos"><div class="campo"><label for="e-min">Minutos en total</label><input id="e-min" inputmode="numeric" value="${esc(r.min||'')}"></div>
+    <div class="campo"><label for="e-dif">Dificultad</label><select id="e-dif">${['fácil','media'].map(d=>`<option ${d===r.dif?'selected':''}>${d}</option>`).join('')}</select></div></div>
+    <div class="campo"><label for="e-tip">Consejo (opcional)</label><textarea id="e-tip">${esc(r.tip||'')}</textarea></div>
+    <h3>Ingredientes para 2</h3>
+    <p class="nota">Elijan de la lista o escriban uno nuevo: los nuevos aparecen solos en la despensa.</p>
+    <div id="e-ings">${ings}</div><button type="button" class="mas" id="mas-ing">+ Agregar ingrediente</button>
+    <h3>Antes de prender el fuego</h3>
+    <div class="campo"><label for="e-antes">Una tarea por línea</label><textarea id="e-antes">${esc((r.antes||[]).join('\n'))}</textarea></div>
+    <h3>Paso a paso</h3>
+    <div id="e-pasos">${pasos}</div><button type="button" class="mas" id="mas-paso">+ Agregar paso</button>
+    <div>${quitar}</div>
+    <datalist id="catalogo">${Object.values(I).map(([n])=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="pie"><div class="in"><button class="btn" type="submit">Guardar receta</button></div></div>
+  </form>`, 'editar');
+}
+function leerEditor(form){
+  const prev = form.dataset.id ? get(form.dataset.id) : null;
+  const ing = [...form.querySelectorAll('.er')].map(f => {
+    const n = f.querySelector('.e-n').value.trim(); if(!n) return null;
+    const c = parseFloat(f.querySelector('.e-c').value.replace(',','.')) || null, u = f.querySelector('.e-u').value;
+    return aIng(n, c, u, prev);
+  }).filter(Boolean);
+  const pasos = [...form.querySelectorAll('.ep')].map(f => [f.querySelector('.e-p').value.trim(), parseInt(f.querySelector('.e-m').value)||0]).filter(p=>p[0]);
+  return {...(prev||{}), id: prev?.id || 'x'+Date.now().toString(36), t:$('e-t').value.trim(), min:parseInt($('e-min').value)||null, dif:$('e-dif').value,
+    tip:$('e-tip').value.trim(), antes:$('e-antes').value.split('\n').map(s=>s.trim()).filter(Boolean), ing, pasos};
+}
+
+/* Temporizador con aviso sonoro */
+let ac = null;
+function beep(){ try{ ac = ac || new AudioContext(); [0,0.35,0.7].forEach(t=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=880; g.gain.value=0.15; o.connect(g).connect(ac.destination); o.start(ac.currentTime+t); o.stop(ac.currentTime+t+0.2) }) }catch(e){} try{ navigator.vibrate?.([300,150,300]) }catch(e){} }
+function timer(b){
+  const k = b.dataset.timer;
+  try{ ac = ac || new AudioContext(); ac.resume() }catch(e){}
+  if(timers[k]){ clearInterval(timers[k]); delete timers[k]; b.className='timer'; b.textContent='Iniciar '+b.dataset.min+' min'; return }
+  let s = b.dataset.min*60; b.className='timer corre';
+  const tick = () => { b.textContent = 'Parar  '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); if(s--<=0){ clearInterval(timers[k]); delete timers[k]; b.className='timer listo'; b.textContent='Listo, sigue al próximo paso'; beep() } };
+  tick(); timers[k] = setInterval(tick, 1000);
+}
+
+/* ---------- Importar y pedir idea ---------- */
+const SIN_API = 'Esta opción funciona cuando la app está publicada en Vercel. Aquí, en la vista previa, no hay servidor.';
+function aReceta(d, tipo){
+  return {id:'x'+Date.now().toString(36), t:d.titulo||'Receta sin nombre', min:d.minutos||null, dif:tipo, fuente:d.fuente||'',
+    tip:d.tip||'', antes:d.antes||[], ing:(d.ingredientes||[]).map(txt=>{ const p = parseLinea(String(txt)); return aIng(p.n, p.c, p.u) }), pasos:(d.pasos||[]).map(p=>typeof p==='string'?[p]:[p.texto, p.minutos||0])};
+}
+async function api(ruta, body){
+  let res;
+  try{ res = await fetch(ruta, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)}) }catch(e){ throw new Error(SIN_API) }
+  const j = await res.json().catch(()=>null);
+  if(!res.ok || !j) throw new Error(j?.error || SIN_API);
+  return j;
+}
+function htmlPrevia(r){
+  return `<div style="margin-top:22px;padding:18px;border-radius:16px;background:var(--card)"><h3 style="margin:0 0 6px">${esc(r.t)}</h3>
+  <p class="nota" style="margin:0 0 10px">${r.min?esc(r.min)+' min, ':''}${r.ing.length} ingredientes, ${r.pasos.length} pasos</p>
+  <ul class="antes">${r.ing.map(x=>`<li>${x.c ? esc(cant(x.c,x.u))+' ' : ''}${esc(x.txt || info(x.id)[0])}</li>`).join('')}</ul>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="guardar-nueva">Guardar en recetas</button></div></div>`;
+}
+let nueva = null;
+function abrirImportar(){
+  abrir(`${atras('Recetas')}<h2 id="hoja-t">Importar receta</h2>
+  <p class="nota">Peguen el link de una página de recetas. La mayoría trae la receta en un formato que la app puede leer.</p>
+  <form id="f-imp"><div class="campo"><label for="url-imp">Link de la receta</label><input type="url" id="url-imp" placeholder="https://..." required></div>
+  <button class="btn" type="submit">Importar receta</button></form><div id="res"></div>`, 'importar');
+}
+function abrirIdea(){
+  const n = S.tengo.size;
+  abrir(`${atras('Recetas')}<h2 id="hoja-t">Pedir una idea</h2>
+  <p class="nota">Propone un plato fácil usando lo que tienen marcado en la despensa (${n} ${n===1?'ingrediente':'ingredientes'}).</p>
+  <div class="campo"><label for="pref">¿Algo en especial? (opcional)</label><input type="text" id="pref" placeholder="Ej: algo con pollo, algo rápido"></div>
+  <button class="btn" id="pedir">Dame una idea</button><div id="res"></div>`, 'idea');
+}
+async function cargar(promesa, tipo){
+  $('res').innerHTML = '<p class="msg">Buscando…</p>';
+  try{ const d = await promesa; nueva = aReceta(d, tipo); $('res').innerHTML = htmlPrevia(nueva) }
+  catch(e){ $('res').innerHTML = `<p class="msg err">${esc(e.message)}</p>` }
+}
+
+/* ---------- Toast ---------- */
+let tt, undo;
+function toast(t, fn){ $('toast-t').textContent = t; $('toast-b').hidden = !fn; undo = fn; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(()=>$('toast').hidden=true, 4500) }
+
+/* ---------- Eventos ---------- */
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button'); if(!t || t.disabled) return;
+  const d = t.dataset;
+  if(d.f){ S.filtro = d.f; renderRecetas() }
+  else if(d.fd){ S.fd = d.fd; renderDespensa() }
+  else if(d.tg){ const on = !S.tengo.has(d.tg); setTengo(d.tg, on); renderHoy(); renderRecetas(); renderSemana(); renderDespensa(); renderCompras() }
+  else if(d.ir){ document.getElementById('d-'+d.ir)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth', block:'start'}) }
+  else if(d.open){ abrir(htmlReceta(get(d.open)), d.open) }
+  else if(d.plan){ abrirDias(d.plan) }
+  else if(d.doff){ S.off += +d.doff; abrirDias(abierta.slice(5)) }
+  else if(d.dia){
+    const f = d.dia, prev = S.plan[f]; setPlan(f, d.rid);
+    const x = new Date(f+'T12:00'), nom = DIAS[(x.getDay()+6)%7].toLowerCase();
+    const vuelta = volverA && abierta?.startsWith('dias:') ? volverA : null;
+    vuelta ? abrir(htmlReceta(get(vuelta)), vuelta) : cerrar();
+    render(); toast(get(d.rid).t+' quedó para el '+nom+' '+x.getDate()+'.', () => { setPlan(f, prev||null); render() });
+  }
+  else if(d.elegir){ abrirElegir(d.elegir) }
+  else if(d.quitarDia){ const f = d.quitarDia, prev = S.plan[f]; setPlan(f, null); render(); toast('Día liberado.', () => { setPlan(f, prev); render() }) }
+  else if('cerrar' in d){
+    if(abierta==='editar' && volverA) abrir(htmlReceta(get(volverA)), volverA);
+    else if(abierta?.startsWith('dias:') && volverA) abrir(htmlReceta(get(volverA)), volverA);
+    else cerrar();
+  }
+  else if(d.ing){ const on = !S.tengo.has(d.ing); setTengo(d.ing, on); $('ing-r').innerHTML = htmlIngs(get(abierta)) }
+  else if(d.editar){ abrirEditor(d.editar) }
+  else if('quitarFila' in d){ t.parentElement.remove() }
+  else if(d.borrar){ const r = get(d.borrar), dias = Object.keys(S.plan).filter(f=>S.plan[f]===r.id); delReceta(d.borrar); cerrar(); toast('Receta borrada.', () => { guardarReceta(r); dias.forEach(f=>setPlan(f, r.id)); render() }) }
+  else if(d.restaurar){ const r = get(d.restaurar); delReceta(d.restaurar); abrir(htmlReceta(get(d.restaurar)), d.restaurar); toast('Receta original restaurada.', () => { guardarReceta(r); abrir(htmlReceta(r), r.id) }) }
+  else if(d.timer){ timer(t) }
+  else if(t.id==='sem-ant'){ S.off--; render() }
+  else if(t.id==='sem-sig'){ S.off++; render() }
+  else if(t.id==='mas-ing'){ $('e-ings').insertAdjacentHTML('beforeend', filaIng()); $('e-ings').lastElementChild.querySelector('input').focus() }
+  else if(t.id==='mas-paso'){ $('e-pasos').insertAdjacentHTML('beforeend', filaPaso()); $('e-pasos').lastElementChild.querySelector('textarea').focus() }
+  else if(t.id==='abrir-nueva' || t.id==='abrir-nueva2') abrirEditor(null);
+  else if(t.id==='abrir-importar') abrirImportar();
+  else if(t.id==='abrir-idea') abrirIdea();
+  else if(t.id==='pedir') cargar(api('/api/sugerir', {hogar:C.hogar, tengo:[...S.tengo].map(id=>info(id)[0]).filter(Boolean), preferencia:$('pref').value}), 'idea');
+  else if(t.id==='guardar-nueva' && nueva){ guardarReceta(nueva); const r = nueva; nueva = null; abrir(htmlReceta(r), r.id); toast('Receta guardada.') }
+  else if(t.id==='toast-b'){ undo?.(); $('toast').hidden = true }
+  else if(t.id==='copiar'){
+    const {items, otros} = calcCompras();
+    const txt = 'Compras:\n' + items.map(e=>'- '+info(e.id)[0]+(cantTotal(e)?' ('+cantTotal(e)+')':'')).concat(otros.map(o=>'- '+o.txt)).join('\n');
+    navigator.clipboard?.writeText(txt).then(()=>toast('Lista copiada. Péguenla en WhatsApp.'), ()=>toast('No pude copiar. Mantengan presionado para seleccionar el texto.'));
+  }
+});
+document.addEventListener('submit', ev => {
+  ev.preventDefault();
+  if(ev.target.id==='f-imp'){ const url = $('url-imp').value.trim(); cargar(api('/api/importar', {url}).then(d=>({...d, fuente:url})), 'importada') }
+  if(ev.target.id==='f-edit'){
+    const r = leerEditor(ev.target);
+    if(!r.t){ toast('Pónganle nombre a la receta.'); return }
+    guardarReceta(r); abrir(htmlReceta(r), r.id); toast('Receta guardada.');
+  }
+});
+document.addEventListener('change', ev => {
+  const d = ev.target.dataset;
+  if(d.tengo){ setTengo(d.tengo, ev.target.checked); renderHoy(); renderRecetas(); renderSemana(); renderCompras() }
+  if(d.compre){ const id = d.compre; setTengo(id, true); render(); toast(info(id)[0]+' pasó a la despensa.', () => { setTengo(id,false); render() }) }
+});
+$('buscar').addEventListener('input', renderDespensa);
+document.addEventListener('keydown', e => { if(e.key==='Escape' && !$('hoja').hidden) cerrar() });
+addEventListener('hashchange', vista);
+document.addEventListener('visibilitychange', () => { if(!document.hidden && db) pull().catch(()=>{}) });
+
+/* ---------- Inicio ---------- */
+loadLocal(); vista(); render();
+if(C.supabaseUrl && C.supabaseKey){
+  $('sync').textContent = 'Conectando…';
+  import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm')
+    .then(({createClient}) => { db = createClient(C.supabaseUrl, C.supabaseKey); return pull() })
+    .then(() => $('sync').textContent = 'Despensa compartida')
+    .catch(() => { db = null; $('sync').textContent = 'Sin conexión: los cambios quedan en este teléfono.' });
+}
+}
+</script>
+</body>
+</html>

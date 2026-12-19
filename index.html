@@ -285,9 +285,9 @@ input[type=number],input[inputmode]{font-size:16px;min-height:46px;padding:10px;
 /* Configuración: completa esto para compartir la despensa entre los dos teléfonos (ver LEEME.md).
    Si queda vacío, todo se guarda solo en este navegador. */
 window.MENU_CONFIG = {
-  supabaseUrl: '',
-  supabaseKey: '',
-  hogar: 'nuestra-cocina'
+  supabaseUrl: 'https://eahxkfxfgahtzpkadomu.supabase.co',
+  supabaseKey: 'sb_publishable_90cIHlq8VOz-yMX4FPk9nQ_9E7UXVrF',
+  hogar: 'cocina-bastian-3f6d0d'
 };
 </script>
 
@@ -869,7 +869,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && db)
 loadLocal(); vista(); render();
 if(C.supabaseUrl && C.supabaseKey){
   $('sync').textContent = 'Conectando…';
-  import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm')
+  import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm')
     .then(({createClient}) => { db = createClient(C.supabaseUrl, C.supabaseKey); return pull() })
     .then(() => $('sync').textContent = 'Despensa compartida')
     .catch(() => { db = null; $('sync').textContent = 'Sin conexión: los cambios quedan en este teléfono.' });

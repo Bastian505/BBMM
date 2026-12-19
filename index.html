@@ -4,15 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Qué cocinamos</title>
-<meta name="claude:search" content="App para planificar almuerzos en pareja, en tonos verde salvia y rojo tomate: recetas fáciles y editables con ingredientes, cantidades, tiempos y paso a paso, y un calendario semanal para elegir qué cocinar cada día. Marcas lo que hay en la despensa y la app dice qué platos se pueden cocinar y arma la lista de compras de la semana. Parecido a un recetario de cocina casero.">
+<meta name="claude:search" content="App para planificar almuerzos en pareja, en tonos azul y celeste: recetas fáciles y editables con ingredientes, cantidades, tiempos y paso a paso, y un calendario semanal para elegir qué cocinar cada día. Marcas lo que hay en la despensa y la app dice qué platos se pueden cocinar y arma la lista de compras de la semana. Parecido a un recetario de cocina casero.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Plan: fondo casi blanco, banda verde salvia arriba, tinta verde oliva oscuro, rojo tomate para las acciones y verde hierba para lo que ya tienen. Títulos Fraunces (recetario casero), texto Figtree.
+/* Plan: siempre claro. Fondo gris claro, banda celeste arriba y azul Facebook (#1877F2) para acciones y lo que ya tienen. Títulos Fraunces (recetario casero), texto Figtree.
    Lo memorable: cada receta tiene su plato dibujado, visto desde arriba, con el color de la comida. */
-:root{color-scheme:light dark;--bg:light-dark(#F6F7F3,#121611);--card:light-dark(#FFFFFF,#1B211A);--ink:light-dark(#1E2B20,#E8EEE5);--soft:light-dark(#66725F,#A6B2A0);--line:light-dark(#E2E7DC,#2D3629);--acento:light-dark(#C8432D,#F2836A);--ok:light-dark(#3B7745,#86C792);--banda:light-dark(#E3EBD9,#1E281C);--borde:light-dark(#D2DDC6,#3A4934);--miel:light-dark(#9F650F,#E8B65A);--sombra:0 1px 2px rgb(30 43 32/.06),0 8px 24px rgb(30 43 32/.07)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#F0F2F5;--card:#FFFFFF;--ink:#1C1E21;--soft:#65676B;--line:#E4E6EB;--acento:#1877F2;--ok:#1877F2;--banda:#E7F3FF;--borde:#C9DFFB;--miel:#A86400;--sombra:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(24 119 242/.07)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.08;margin:0;letter-spacing:-.01em}
@@ -20,7 +19,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:3px solid var(--acento);outline-offset:2px;border-radius:6px}
 .wrap{max-width:760px;margin:0 auto;padding:0 18px}
-.btn{min-height:46px;padding:10px 20px;border-radius:14px;background:var(--acento);color:light-dark(#fff,#121611);font-weight:600}
+.btn{min-height:46px;padding:10px 20px;border-radius:14px;background:var(--acento);color:#fff;font-weight:600}
 .btn.alt{background:var(--banda);color:var(--ink)}
 input[type=text],input[type=url],input[type=search]{width:100%;min-height:48px;font-size:16px;padding:10px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
 .plato-svg{flex:none;display:block}
@@ -65,12 +64,12 @@ body:not([data-v=recetas]) .hero{display:none}
 .row b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:19px;line-height:1.2;padding-right:4px}
 .row small{display:block;color:var(--soft);font-size:14px;margin-top:3px}
 .est{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
-.est-lista{background:var(--ok);color:light-dark(#fff,#121611)}
-.est-casi{background:light-dark(#FCEFD6,#3A2D12);color:var(--miel)}
+.est-lista{background:var(--ok);color:#fff}
+.est-casi{background:#FCEFD6;color:var(--miel)}
 .est-falta{background:var(--bg);color:var(--soft)}
 .dias-tag{display:inline-block;margin:8px 0 0 6px;font-size:13px;font-weight:600;color:var(--acento)}
 .pin{position:absolute;right:10px;top:10px;min-height:36px;padding:4px 12px;border-radius:10px;font-size:14px;font-weight:600;color:var(--acento);background:var(--banda)}
-.pin[aria-pressed=true]{background:var(--acento);color:light-dark(#fff,#121611)}
+.pin[aria-pressed=true]{background:var(--acento);color:#fff}
 .row .tx{padding-right:92px}
 .mark{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--acento)}
 .m-lista{background:var(--ok);border-color:var(--ok)}
@@ -142,7 +141,7 @@ body:not([data-v=recetas]) .hero{display:none}
 .dcab{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .dn{font-weight:600;font-size:15px}
 .dn small{color:var(--soft);font-weight:500;font-size:15px}
-.pill{padding:2px 10px;border-radius:999px;background:var(--acento);color:light-dark(#fff,#121611);font-size:12px;font-weight:600}
+.pill{padding:2px 10px;border-radius:999px;background:var(--acento);color:#fff;font-size:12px;font-weight:600}
 .ver,.elegir{display:flex;align-items:center;gap:14px;width:100%;text-align:left;min-height:72px}
 .ver b{display:block;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:21px;line-height:1.15}
 .ver small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
@@ -175,7 +174,7 @@ body:not([data-v=recetas]) .hero{display:none}
 .tile .ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset -4px -5px 0 rgb(0 0 0/.12),inset 3px 3px 0 rgb(255 255 255/.35)}
 .tile b{display:block;font-weight:600;font-size:15px;line-height:1.2}
 .tile small{display:block;color:var(--soft);font-size:12px}
-.tile[aria-pressed=true]{background:var(--ok);color:light-dark(#fff,#121611);box-shadow:none}
+.tile[aria-pressed=true]{background:var(--ok);color:#fff;box-shadow:none}
 .tile[aria-pressed=true] small{color:inherit;opacity:.8}
 .tile[aria-pressed=true]::after{content:"✓";position:absolute;right:10px;top:8px;font-size:13px;font-weight:700}
 .pas h3{font-size:21px;font-weight:500;margin:24px 0 0}
@@ -207,11 +206,12 @@ body:not([data-v=recetas]) .hero{display:none}
 
 <style>
 nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
-nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-radius:22px;padding:6px;box-shadow:0 2px 4px rgb(30 43 32/.08),0 12px 32px rgb(30 43 32/.14)}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-radius:22px;padding:6px;box-shadow:0 2px 4px rgb(28 30 33/.08),0 12px 32px rgb(28 30 33/.14)}
 nav a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:50px;border-radius:16px;text-decoration:none;color:var(--soft);font-weight:600;font-size:14px;padding:0 4px}
-nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
-nav .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acento);color:light-dark(#fff,#121611);font-size:12px;display:inline-grid;place-items:center}
+nav a[aria-current=page]{background:var(--acento);color:#fff}
+nav .n{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--acento);color:#fff;font-size:12px;display:inline-grid;place-items:center}
 nav .n:empty{display:none}
+nav a[aria-current=page] .n{background:#fff;color:var(--acento)}
 @media(max-width:400px){nav a{font-size:13px;gap:3px}nav .n{min-width:18px;height:18px;font-size:11px;padding:0 4px}}
 </style>
 <nav aria-label="Secciones"><div class="in">
@@ -230,23 +230,23 @@ nav .n:empty{display:none}
 .portada{display:flex;justify-content:center;background:var(--banda);border-radius:28px;padding:22px;margin:4px 0 18px}
 .meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--soft);font-size:15px}
 .meta b{display:block;color:var(--ink);font-size:20px;font-family:Fraunces,Georgia,serif;font-weight:500}
-.tip{margin:18px 0 0;padding:14px 16px;border-radius:16px;background:light-dark(#FCEFD6,#3A2D12)}
+.tip{margin:18px 0 0;padding:14px 16px;border-radius:16px;background:#FCEFD6}
 .hoja h3{font-size:24px;margin:30px 0 8px}
 .antes{margin:0;padding-left:20px}
 .antes li{padding:3px 0}
 .ing-r{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .ing-r .q{margin-left:auto;color:var(--soft);white-space:nowrap}
 .ing-r .ok{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;line-height:1}
-.ing-r.tiene .ok{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#121611)}
+.ing-r.tiene .ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .ing-r.base .ok{border-style:dashed}
 .pasos{list-style:none;margin:0;padding:0;counter-reset:p}
 .pasos li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line);counter-increment:p}
 .pasos li::before{content:counter(p);grid-row:span 2;font-family:Fraunces,Georgia,serif;font-size:46px;line-height:.9;color:var(--acento);font-weight:650}
 .pasos p{margin:0}
 .timer{justify-self:start;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:10px;background:var(--banda);font-weight:600;font-variant-numeric:tabular-nums}
-.timer.corre{background:var(--acento);color:light-dark(#fff,#121611)}
+.timer.corre{background:var(--acento);color:#fff}
 .timer.listo{background:var(--miel);color:#1d1200}
-.pie{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -6px 24px rgb(30 43 32/.08);padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+.pie{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -6px 24px rgb(28 30 33/.08);padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
 .pie .in{max-width:720px;margin:0 auto;display:flex;gap:10px}
 .pie .btn{flex:1}
 .fuente{font-size:14px;color:var(--soft);word-break:break-all}
@@ -276,7 +276,7 @@ input[type=number],input[inputmode]{font-size:16px;min-height:46px;padding:10px;
 <style>
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:20;width:max-content;max-width:calc(100% - 32px)}
 #toast[hidden]{display:none}
-#toast button{flex:none;color:light-dark(#F7B3A3,#C8432D);font-weight:600;min-height:32px}
+#toast button{flex:none;color:#8AB8FF;font-weight:600;min-height:32px}
 #toast span{flex:1}
 </style>
 <div id="toast" hidden role="status"><span id="toast-t"></span><button id="toast-b" hidden>Deshacer</button></div>
@@ -449,7 +449,7 @@ function plato(r, px=64){
     const a = (h%360 + i*51 + ((h>>i)&31)) * Math.PI/180, d = 4 + ((h>>(i*2))&7) + (i%3)*2;
     return `<circle cx="${(32+Math.cos(a)*d).toFixed(1)}" cy="${(32+Math.sin(a)*d).toFixed(1)}" r="${(2+((h>>(i*3))&3)*.5).toFixed(1)}" style="fill:${i%2?'rgb(255 255 255/.55)':'rgb(60 25 10/.28)'}"/>`
   }).join('');
-  return `<svg class="plato-svg" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31.5" style="fill:var(--borde)"/><circle cx="32" cy="33" r="27" style="fill:rgb(30 43 32/.08)"/><circle cx="32" cy="32" r="27" style="fill:#fff"/><circle cx="32" cy="32" r="22" style="fill:none;stroke:#EEF1EA;stroke-width:1.2"/>${vacio ? '<circle cx="32" cy="32" r="16" style="fill:none;stroke:#D9E0D2;stroke-width:1.5;stroke-dasharray:3 3"/>' : `<circle cx="32" cy="32" r="16.5" style="fill:${col}"/>`}${dots}</svg>`;
+  return `<svg class="plato-svg" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31.5" style="fill:var(--borde)"/><circle cx="32" cy="33" r="27" style="fill:rgb(28 30 33/.08)"/><circle cx="32" cy="32" r="27" style="fill:#fff"/><circle cx="32" cy="32" r="22" style="fill:none;stroke:#EDF3FC;stroke-width:1.2"/>${vacio ? '<circle cx="32" cy="32" r="16" style="fill:none;stroke:#C9DFFB;stroke-width:1.5;stroke-dasharray:3 3"/>' : `<circle cx="32" cy="32" r="16.5" style="fill:${col}"/>`}${dots}</svg>`;
 }
 
 /* ---------- Fechas ---------- */
